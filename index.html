@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Bulletin d’adhésion – Crécyvélo 77</title>
+  <script src="./assets/js/entree.js"></script>
+  <link rel="stylesheet" href="./assets/css/adhesion.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="./assets/logos/logo-crecyvelo-h52.png" alt="Crécyvélo 77" height="48">
+      <div>
+        <p class="marque">Crécyvélo 77 · Environnement DEV</p>
+        <h1 id="titre">Bulletin d’adhésion</h1>
+      </div>
+    </header>
+    <noscript>Activez JavaScript pour consulter le bulletin.</noscript>
+    <section id="suivi" role="status" aria-live="polite" tabindex="-1">
+      <h2 id="confirmation" hidden></h2>
+      <p id="status">Vérification de la campagne…</p>
+      <p id="reference" hidden></p>
+      <p id="notifications" hidden></p>
+      <button type="button" id="retry" hidden>Réessayer à l’identique</button>
+    </section>
+
+    <!-- Sans JavaScript, aucune soumission implicite par URL. -->
+    <form id="adhesionForm" autocomplete="off" method="dialog" hidden>
+      <p>Les champs marqués d’un astérisque sont obligatoires.</p>
+      <p id="identiteFixe" hidden>
+        Si votre identité ou votre licence est incorrecte, interrompez le renouvellement
+        et contactez le club. Vous pouvez corriger vos coordonnées.
+      </p>
+      <fieldset>
+        <legend>1. Identité du licencié</legend>
+
+        <div class="row2">
+          <div>
+            <label>Type d’adhésion *</label>
+            <div class="choices">
+              <label class="pill"><input type="radio" name="type_adhesion" value="renouvellement" required> Renouvellement</label>
+              <label class="pill"><input type="radio" name="type_adhesion" value="premiere"> Première adhésion</label>
+            </div>
+          </div>
+
+          <div>
+            <label>Civilité *</label>
+            <div class="choices">
+              <label class="pill"><input type="radio" name="civilite" value="Madame" required> Madame</label>
+              <label class="pill"><input type="radio" name="civilite" value="Monsieur"> Monsieur</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="nom">Nom *</label>
+            <input type="text" name="nom" autocomplete="family-name" required id="nom">
+          </div>
+          <div>
+            <label for="prenom">Prénom *</label>
+            <input type="text" name="prenom" autocomplete="given-name" required id="prenom">
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="nom_naissance">Nom de naissance</label>
+            <input type="text" name="nom_naissance" id="nom_naissance">
+            <div class="hint">Optionnel (si différent du nom d’usage).</div>
+          </div>
+          <div>
+            <label for="date_naissance">Date de naissance *</label>
+            <input type="date" name="date_naissance" required id="date_naissance">
+          </div>
+        </div>
+
+        <div class="row3">
+          <div>
+            <label for="commune_naissance">Commune de naissance <span class="optional">(facultatif)</span></label>
+            <input type="text" name="commune_naissance" id="commune_naissance">
+          </div>
+
+          <div id="wrap_departement_naissance">
+            <label for="departement_naissance">Département de naissance <span class="optional">(facultatif)</span></label>
+            <input type="text" name="departement_naissance" inputmode="text" placeholder="Ex: 77, 2A, 971" id="departement_naissance">
+          </div>
+
+          <div>
+            <label for="pays_naissance">Pays de naissance *</label>
+            <select name="pays_naissance" id="pays_naissance" required>
+              <option value="France" selected>France</option>
+              <option value="Etranger">À l’étranger</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="wrap_pays_etranger" hidden>
+          <label for="pays_naissance_detail">Pays (si né à l’étranger) *</label>
+          <input type="text" name="pays_naissance_detail" placeholder="Ex: Belgique" id="pays_naissance_detail">
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="licence">N° de licence (6 chiffres)</label>
+            <input type="text" name="licence" id="licence" inputmode="numeric" pattern="^[0-9]{6}$" placeholder="123456">
+            <div class="hint" id="licence_hint">Optionnel en première adhésion. Obligatoire en renouvellement.</div>
+          </div>
+        </div>
+
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Coordonnées</legend>
+
+        <div class="row2">
+          <div class="full">
+            <label for="adresse">Adresse *</label>
+            <input type="text" name="adresse" autocomplete="street-address" required id="adresse">
+          </div>
+          <div>
+            <label for="cp">Code postal *</label>
+            <input type="text" name="cp" autocomplete="postal-code" required id="cp">
+          </div>
+          <div>
+            <label for="ville">Commune *</label>
+            <input type="text" name="ville" autocomplete="address-level2" required id="ville">
+          </div>
+          <div>
+            <label for="telephone">Téléphone *</label>
+            <input type="tel" name="telephone" autocomplete="tel" required id="telephone">
+          </div>
+          <div>
+            <label for="email">Email *</label>
+            <input type="email" name="email" autocomplete="email" required id="email">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Informations sportives</legend>
+
+        <label>Type de pratique *</label>
+        <div class="choices">
+          <label class="pill"><input type="checkbox" name="pratique" value="Route"> Route</label>
+          <label class="pill"><input type="checkbox" name="pratique" value="VTT"> VTT</label>
+          <label class="pill"><input type="checkbox" name="pratique" value="Gravel"> Gravel</label>
+        </div>
+
+        <label>Pratique du VAE *</label>
+        <div class="choices">
+          <label class="pill"><input type="radio" name="vae" value="Oui" required> Oui</label>
+          <label class="pill"><input type="radio" name="vae" value="Non"> Non</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="tarifs">
+        <legend>4. Cotisation *</legend>
+        <div class="tableau">
+          <table>
+            <caption>Choisissez une seule formule.</caption>
+            <thead><tr id="colonnes"><th scope="col">Catégorie</th></tr></thead>
+            <tbody id="tarifsBody"></tbody>
+          </table>
+        </div>
+        <div id="paiement">
+          <p>Mode de règlement *</p>
+          <div class="choices" id="modes"></div>
+        </div>
+        <p id="gratuit" hidden>Licence de fin de saison validée pour cette campagne.</p>
+        <output id="cotisation_affiche" aria-live="polite"></output>
+      </fieldset>
+
+      <fieldset>
+        <legend>5. Photo d’identité</legend>
+        <label for="photo_identite">Photo JPEG ou PNG (facultative)</label>
+        <input type="file" id="photo_identite" accept="image/jpeg,image/png">
+        <p role="status" id="photoInfo"></p>
+        <img id="photo" alt="Aperçu de la photo recadrée" hidden>
+        <button type="button" id="clearPhoto" hidden>Retirer la photo</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>6. Questionnaire de santé *</legend>
+        <label class="pill">
+          <input type="checkbox" name="sante_ack" id="sante_ack" autocomplete="off" required>
+          <span>
+            J'ai bien pris note de ces questions et comprends que certaines situations ou symptômes peuvent entraîner
+            un risque pour ma santé et/ou pour mes performances. J'atteste sur l'honneur avoir déjà pris, ou prendre
+            les dispositions nécessaires selon les recommandations données en cas de réponse positive à l'une des
+            questions des différents questionnaires.
+          </span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>7. Signature facultative</legend>
+        <p class="hint">Signez dans le cadre au doigt, au stylet ou à la souris.</p>
+        <canvas id="signaturePad" aria-label="Signature manuscrite"></canvas>
+        <button type="button" id="clearSig">Effacer la signature</button>
+      </fieldset>
+
+      <section>
+        <h2>Récapitulatif</h2>
+        <p id="recapBox"></p>
+      </section>
+      <div class="actions">
+        <button type="submit" id="submitBtn" disabled>Envoyer le bulletin</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+        <button type="button" id="printBtn">Imprimer</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
