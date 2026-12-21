@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; frame-src https:; form-action https://script.google.com https://script.googleusercontent.com; base-uri 'none'">
+  <title>Diagnostic iframe · Crécyvélo 77 DEV</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/css/diagnostic-iframe.css">
+  <script defer src="./assets/js/diagnostic-iframe.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 44 32" width="44" height="32" aria-hidden="true">
+          <circle cx="10" cy="21" r="8"/><circle cx="34" cy="21" r="8"/>
+          <path d="M10 21 17 9h13l-9 12H10M21 21 15 4h-4m3 0h5m15 17L28 3h6"/>
+        </svg>
+        Crécyvélo 77 <span class="tag">DEV</span>
+      </div>
+      <span class="year">Campagne <b>2027</b></span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Diagnostic iframe</h1>
+    <p class="lead">Testez le retour de la Web App Apps Script sans envoyer de bulletin.</p>
+    <noscript>JavaScript est nécessaire pour lancer les essais.</noscript>
+    <div class="grid">
+      <section aria-labelledby="setup">
+        <h2 id="setup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          Paramètres du test
+        </h2>
+        <fieldset id="settings" disabled aria-label="Configuration du diagnostic">
+          <label for="endpoint">URL du déploiement DEV</label>
+          <input id="endpoint" type="text" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off"
+            placeholder="https://script.google.com/macros/s/…/exec" required aria-describedby="urlHelp">
+          <p id="urlHelp" class="hint">Vérifiez la cible DEV avant l’essai. L’URL seule ne permet pas de distinguer la recette de la production.</p>
+          <fieldset class="method">
+            <legend>Contrôle de la réponse</legend>
+            <div class="switch">
+              <label><input type="radio" name="check" value="discovery" checked autocomplete="off"><span>Découverte</span></label>
+              <label><input type="radio" name="check" value="verification" autocomplete="off"><span>Vérification</span></label>
+            </div>
+          </fieldset>
+          <p id="discoveryHelp" class="hint">Une réponse corrélée de l’iframe ou de ses sous-fenêtres reste non authentifiée.</p>
+          <div id="expectations" hidden>
+            <p class="hint">Confirmez ces deux valeurs indépendamment dans le navigateur. Ne recopiez pas une observation sans la contrôler.</p>
+            <label for="origin">Origine Google attendue</label>
+            <input id="origin" type="text" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Origine HTTPS exacte, sans chemin">
+            <label for="path">Chemin de fenêtre attendu</label>
+            <input id="path" type="text" autocomplete="off" spellcheck="false" placeholder="[] ou [0]" aria-describedby="pathHelp">
+            <p class="hint" id="pathHelp">[] pour l’iframe directe, [0] pour sa première fille, [0,1] pour la deuxième fille de celle-ci.</p>
+          </div>
+          <p id="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="button" id="parent">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+              Tester parent
+            </button>
+            <button type="button" id="top">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 7-7 7 7M5 11l7-7 7 7"/></svg>
+              Tester top
+            </button>
+          </div>
+        </fieldset>
+        <p class="hint foot">Chaque clic lance un seul essai. Délai maximal de 20 secondes.</p>
+      </section>
+
+      <section aria-labelledby="result">
+        <h2 id="result">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+          Résultat du dernier essai
+        </h2>
+        <div id="status" role="status" aria-atomic="true" data-state="idle">
+          <strong id="verdict">Aucun essai lancé</strong>
+          <p id="detail">Choisissez une cible pour tester la réception du message.</p>
+        </div>
+        <dl>
+          <div><dt>Essai</dt><dd id="trial">—</dd></div>
+          <div><dt>Origine observée</dt><dd id="observedOrigin">—</dd></div>
+          <div><dt>Chemin observé</dt><dd id="observedPath">—</dd></div>
+          <div><dt>UUID de l’essai</dt><dd id="uuid">—</dd></div>
+          <div><dt>Corrélation UUID</dt><dd id="match">—</dd></div>
+          <div><dt>Durée</dt><dd id="duration">—</dd></div>
+          <div><dt>Anomalies</dt><dd id="issues" aria-live="polite">—</dd></div>
+        </dl>
+        <button type="button" id="cancel" hidden>Annuler l’essai</button>
+      </section>
+    </div>
+    <aside aria-label="Aide à l’interprétation">
+      <p><b>parent</b> vise le parent immédiat de la fenêtre émettrice. <b>top</b> vise l’onglet principal. Les deux peuvent coïncider.</p>
+      <p>Un délai dépassé ne confirme ni un refus du serveur ni une erreur de configuration. Vérifiez aussi l’accès Google et l’imbrication des fenêtres.</p>
+    </aside>
+  </main>
+</body>
+</html>
