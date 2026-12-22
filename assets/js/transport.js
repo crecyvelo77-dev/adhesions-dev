@@ -2,11 +2,11 @@ import { messageValide } from "./contrat.js";
 
 // Paramètres à qualifier ensemble pour un déploiement donné. Aucun apprentissage.
 const DEV = Object.freeze({
-  actif: false,
-  origineFormulaire: null,
-  destination: null,
-  origineRéponse: null,
-  cheminFenêtre: null
+  actif: true,
+  origineFormulaire: "https://crecyvelo77-dev.github.io",
+  destination: "https://script.google.com/macros/s/AKfycbzXkEN_z3LiG1Zl_o0gAshn8F2vLGgMGyO9j52jEFvaLdhhoeAta0x-Qq4HBWzdwqLmpw/exec",
+  origineRéponse: "https://n-g2cmeydn76gkt7zvjxe4sro2x2lnpufhbgbja5y-0lu-script.googleusercontent.com",
+  cheminFenêtre: [0,0]
 });
 
 export function vérifierDEV() {
