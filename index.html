@@ -26,6 +26,22 @@
       <button type="button" id="retry" hidden>Réessayer à l’identique</button>
     </section>
 
+    <section id="autorisation" hidden aria-labelledby="titreDev">
+      <h2 id="titreDev">Autorisation temporaire DEV</h2>
+      <p>Copiez ce code dans le menu du classeur DEV lié. Vérifiez l’action, l’année et la référence avant de délivrer le ticket.</p>
+      <label for="codeAdmin">Code administratif</label>
+      <textarea id="codeAdmin" readonly rows="5" spellcheck="false" autocomplete="off"></textarea>
+      <button type="button" id="copier">Copier le code</button>
+      <label for="ticket">Ticket privé · valable 10 minutes</label>
+      <input id="ticket" type="password" maxlength="99" autocomplete="off" spellcheck="false">
+      <p>Si le ticket expire, utilisez le même code pour le renouveler. Seule votre confirmation transmet la demande.</p>
+      <p id="aideTicket" role="status"></p>
+      <div class="actions">
+        <button type="button" id="transmettre">Confirmer</button>
+        <button type="button" id="annuler">Annuler</button>
+      </div>
+    </section>
+
     <!-- Sans JavaScript, aucune soumission implicite par URL. -->
     <form id="adhesionForm" autocomplete="off" method="dialog" hidden>
       <p>Les champs marqués d’un astérisque sont obligatoires.</p>
@@ -199,6 +215,7 @@
         <legend>7. Signature facultative</legend>
         <p class="hint">Signez dans le cadre au doigt, au stylet ou à la souris.</p>
         <canvas id="signaturePad" aria-label="Signature manuscrite"></canvas>
+        <p id="erreurSignature" hidden role="alert" tabindex="-1">Signature invalide ou trop grande. Le PNG doit respecter 512 Kio, 4 096 pixels par côté et 8 millions de pixels au total. Effacez la signature et recommencez.</p>
         <button type="button" id="clearSig">Effacer la signature</button>
       </fieldset>
 
@@ -207,7 +224,7 @@
         <p id="recapBox"></p>
       </section>
       <div class="actions">
-        <button type="submit" id="submitBtn" disabled>Envoyer le bulletin</button>
+        <button type="submit" id="submitBtn" disabled>Préparer la demande</button>
         <button type="button" id="resetBtn">Réinitialiser</button>
         <button type="button" id="printBtn">Imprimer</button>
       </div>

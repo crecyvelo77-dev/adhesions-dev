@@ -1,4 +1,4 @@
-import { CONTACT, IDENTITE, PAIEMENTS, PRATIQUES } from "./contrat.js";
+import { chaîne, COURRIEL, CONTACT, IDENTITE, PAIEMENTS, PRATIQUES } from "./contrat.js";
 import { photo, signature } from "./pieces.js";
 
 const parId = id => document.getElementById(id);
@@ -76,6 +76,18 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
   const image = photo(parId("photo_identite"), parId("photo"), parId("clearPhoto"),
     parId("photoInfo"), () => { bouton.disabled = figé || image.enCours(); });
 
+  const erreurSignature = parId("erreurSignature");
+  const textes = form.querySelectorAll('input[type="text"], input[type="date"], input[type="tel"], input[type="email"]');
+  function erreurTexte(champ) {
+    const s = champ.value;
+    if (s.length > 512) return "Limite de 512 caractères dépassée (" + s.length + " unités UTF-16). Réduisez ce champ.";
+    if (!chaîne(s)) return "Supprimez les caractères de contrôle, les caractères invalides ou les blancs seuls.";
+    if (!s) return ""; // Les attributs required dépendent du parcours.
+    if (champ.name === "email" && !COURRIEL.test(s)) return "Saisissez une adresse complète avec un domaine, par exemple nom@example.fr.";
+    if (champ.name === "date_naissance" && !/^\d{4}-\d{2}-\d{2}$/.test(s)) return "Indiquez une année sur quatre chiffres.";
+    return "";
+  }
+
   function actualiser() {
     const étranger = valeur("pays_naissance") === "Etranger";
     parId("wrap_departement_naissance").hidden = étranger;
@@ -88,6 +100,7 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
     parId("licence_hint").textContent = champs.licence.required
       ? "Obligatoire en renouvellement (6 chiffres)." : "Facultatif en première adhésion.";
     champs.pratique[0].setCustomValidity(pratiques().length ? "" : "Choisissez au moins une pratique.");
+    for (const champ of textes) champ.setCustomValidity(erreurTexte(champ));
     const cotisation = tarif();
     const montant = cotisation
       ? cotisation.libelle + " — " + euros.format(cotisation.montant) : "À sélectionner";
@@ -106,6 +119,7 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
     attesté = false;
     champs.sante_ack.checked = false;
     dessin.vider();
+    erreurSignature.hidden = true;
     image.vider();
     for (const champ of form.querySelectorAll("input")) champ.setCustomValidity("");
     parId("recapBox").textContent = "";
@@ -130,6 +144,7 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
 
   function normaliser(champ) {
     if (champ.readOnly || !["text", "tel", "email"].includes(champ.type)) return;
+    if (erreurTexte(champ)) return;
     let v = nettoyer(champ.value);
     if (champ.name === "departement_naissance") {
       v = v.toUpperCase().replace(/\s+/g, "");
@@ -142,6 +157,9 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
     champ.value = v;
   }
 
+  for (const id of ["clearSig", "signaturePad"]) {
+    parId(id).addEventListener(id === "clearSig" ? "click" : "pointerdown", () => { erreurSignature.hidden = true; });
+  }
   form.addEventListener("input", actualiser);
   form.addEventListener("change", actualiser);
   form.addEventListener("focusout", e => {
@@ -186,7 +204,13 @@ export function ouvrirFormulaire(année, grille, tarifs, initial, soumettre) {
     bulletin.cotisation = tarif();
     bulletin.reglement = mode();
     bulletin.sante_ack = true;
-    bulletin.signature = dessin.lire();
+    try {
+      bulletin.signature = dessin.lire();
+    } catch {
+      erreurSignature.hidden = false;
+      erreurSignature.focus();
+      return;
+    }
     if (image.lire()) bulletin.photo = image.lire();
 
     fermer();

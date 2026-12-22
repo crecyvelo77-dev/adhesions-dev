@@ -1,3 +1,41 @@
+const MAX_PNG = 512 * 1024;
+const CÔTÉ = 4096;
+const PIXELS = 8_000_000;
+
+export function résolution(w, h, densité) {
+  const ratio = Math.min(densité || 1, CÔTÉ / w, CÔTÉ / h, Math.sqrt(PIXELS / (w * h)));
+  return { largeur: Math.max(1, Math.floor(w * ratio)), hauteur: Math.max(1, Math.floor(h * ratio)), ratio };
+}
+
+// Même contrôle de structure que checkImage_ sur les octets réellement exportés.
+export function vérifierSignature(url, largeur, hauteur) {
+  const préfixe = "data:image/png;base64,";
+  const refuser = () => { throw new Error("Signature PNG invalide ou trop grande."); };
+  if (!url.startsWith(préfixe) || largeur < 1 || hauteur < 1 || largeur > CÔTÉ ||
+      hauteur > CÔTÉ || largeur * hauteur > PIXELS) refuser();
+  const base64 = url.slice(préfixe.length);
+  if (base64.length > 4 * Math.ceil(MAX_PNG / 3)) refuser();
+  const brut = atob(base64);
+  if (brut.length > MAX_PNG || brut.length < 45 || btoa(brut) !== base64) refuser();
+  const vue = new DataView(Uint8Array.from(brut, c => c.charCodeAt(0)).buffer);
+  const entier = i => vue.getUint32(i);
+  if (entier(0) !== 0x89504e47 || entier(4) !== 0x0d0a1a0a ||
+      entier(8) !== 13 || entier(12) !== 0x49484452 ||
+      entier(16) !== largeur || entier(20) !== hauteur) refuser();
+  let pixels = false;
+  for (let i = 33; i + 12 <= brut.length;) {
+    const taille = entier(i), type = entier(i + 4);
+    i += taille + 12;
+    if (i > brut.length || type === 0x49484452) refuser();
+    if (type === 0x49444154 && taille) pixels = true;
+    if (type === 0x49454e44) {
+      if (!pixels || taille || i !== brut.length) refuser();
+      return { dataUrl: url, mime: "image/png" };
+    }
+  }
+  refuser();
+}
+
 export function signature(canvas, effacer) {
   const ctx = canvas.getContext("2d");
   let traits = [];
@@ -10,9 +48,9 @@ export function signature(canvas, effacer) {
   }
   function adapter() {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(canvas.clientWidth * ratio);
-    canvas.height = Math.round(canvas.clientHeight * ratio);
+    const { largeur, hauteur, ratio } = résolution(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    canvas.width = largeur;
+    canvas.height = hauteur;
     ctx.lineWidth = 2 * ratio;
     ctx.lineCap = ctx.lineJoin = "round";
     traits.forEach(tracer);
@@ -54,7 +92,7 @@ export function signature(canvas, effacer) {
       window.removeEventListener("resize", adapter);
     },
     lire: () => traits.some(t => t.length > 1)
-      ? { dataUrl: canvas.toDataURL("image/png"), mime: "image/png" } : null
+      ? vérifierSignature(canvas.toDataURL("image/png"), canvas.width, canvas.height) : null
   };
 }
 

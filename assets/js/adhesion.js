@@ -1,7 +1,7 @@
 import { campagne, validerTarifs, renouvellement, réponseValide } from "./contrat.js";
 import { ouvrirFormulaire } from "./formulaire.js";
 import { envoyer, vérifierDEV } from "./transport.js";
-import { préparer, référence } from "./demande.js";
+import { préparer, référence, ANNULATION, codeAdministratif, ticketPlausible } from "./demande.js";
 
 const parId = id => document.getElementById(id);
 const statut = texte => { parId("status").textContent = texte; };
@@ -35,14 +35,73 @@ function confirmer(r) {
   parId("notifications").hidden = false;
 }
 
+async function autoriser(json) {
+  const corps = JSON.parse(json);
+  const panneau = parId("autorisation");
+  const code = parId("codeAdmin");
+  const saisie = parId("ticket");
+  const aide = parId("aideTicket");
+  const copier = parId("copier");
+  const confirmer = parId("transmettre");
+  const annuler = parId("annuler");
+  const lecture = corps.action === "prefill";
+  code.value = await codeAdministratif(corps);
+  statut(lecture ? "Renouvellement prêt à consulter." : "Bulletin figé. Vérifiez la référence avant envoi.");
+  confirmer.textContent = lecture ? "Confirmer la consultation" : "Confirmer l’envoi";
+  panneau.hidden = false;
+  code.focus();
+  return new Promise((resolve, reject) => {
+    function nettoyer() {
+      panneau.hidden = true;
+      code.value = saisie.value = aide.textContent = "";
+      copier.onclick = confirmer.onclick = annuler.onclick = null;
+      window.removeEventListener("pagehide", abandon);
+    }
+    function abandon() {
+      nettoyer();
+      reject(ANNULATION);
+    }
+    window.addEventListener("pagehide", abandon);
+    annuler.onclick = abandon;
+    copier.onclick = async () => {
+      code.select();
+      try {
+        await navigator.clipboard.writeText(code.value);
+        if (!panneau.hidden) aide.textContent = "Code copié.";
+      } catch {
+        if (!panneau.hidden) aide.textContent = "Copiez le code sélectionné avec le clavier.";
+      }
+    };
+    confirmer.onclick = e => {
+      if (!e.isTrusted) return;
+      if (!ticketPlausible(saisie.value)) {
+        saisie.value = "";
+        aide.textContent = "Ticket absent, invalide ou expiré. Demandez un nouveau ticket avec le même code.";
+        saisie.focus();
+        return;
+      }
+      const payload = JSON.stringify({ ...corps, ticket: saisie.value });
+      nettoyer();
+      statut("Transmission en cours. Gardez cette page ouverte.");
+      parId("suivi").focus();
+      try { resolve(envoyer(payload)); } catch (erreur) { reject(erreur); }
+    };
+  });
+}
+
 function suivre(demande) {
   async function tentative() {
     reprise.hidden = reprise.disabled = true;
     reprise.onclick = null;
-    statut("Transmission en cours. Gardez cette page ouverte.");
-    parId("suivi").focus();
+    statut("Préparation du code administratif…");
     const état = await demande.transmettre();
     if (!état) return;
+    if (état.annulée) {
+      if (!état.déjàTransmise) parId("reference").hidden = true;
+      statut(état.déjàTransmise ? "Reprise annulée. Faites vérifier la référence initiale par le club."
+        : "Préparation annulée. Aucun envoi. Rechargez la page pour recommencer.");
+      return;
+    }
     const { résultat: r, incertaine, tentatives } = état;
     if (r.ok === true && r.status === "REGISTERED") {
       confirmer(r);
@@ -57,18 +116,22 @@ function suivre(demande) {
       REQUEST_CONFLICT: "Conflit de référence. Faites vérifier la demande initiale.",
       INVALID_TOKEN: "Lien inutilisable. Faites vérifier le lien et l’identité par le club."
     };
-    const motif = r.status === "REJECTED" ? r.message : "";
     const action = état.reprise
       ? "Seule une nouvelle tentative strictement identique est possible."
       : "Ne recommencez pas l’inscription. Communiquez la référence au club.";
-    statut([messages[r.status], motif, incertaine && "Une tentative précédente reste à vérifier.", action]
+    statut([messages[r.status], incertaine && "Une tentative précédente reste à vérifier.", action]
       .filter(Boolean).join(" "));
     if (état.reprise) {
       reprise.hidden = false;
-      setTimeout(() => {
+      const minuterie = setTimeout(() => {
         reprise.onclick = tentative;
         reprise.disabled = false;
       }, 5000 * tentatives);
+      window.addEventListener("pagehide", () => {
+        clearTimeout(minuterie);
+        reprise.onclick = null;
+        reprise.hidden = true;
+      }, { once: true });
     }
   }
   tentative();
@@ -76,8 +139,8 @@ function suivre(demande) {
 
 async function consulter(year, token) {
   statut("Vérification du lien de renouvellement…");
-  const requête = { action: "prefill", year, requestId: crypto.randomUUID(), token };
-  const r = await envoyer(JSON.stringify(requête));
+  const requête = { v: 1, action: "prefill", year, requestId: crypto.randomUUID(), token };
+  const r = await autoriser(JSON.stringify(requête));
   if (!réponseValide(r, requête)) throw new Error();
   if (!r.ok) {
     const raisons = {
@@ -127,14 +190,25 @@ export async function démarrer(année, jeton) {
     return;
   }
 
+  // Ne pas restaurer un bulletin ou une invitation depuis le cache de navigation.
+  window.addEventListener("pagehide", () => {
+    jeton = undefined;
+    parId("adhesionForm")?.remove();
+  }, { once: true });
+  window.addEventListener("pageshow", e => {
+    if (e.persisted) location.reload();
+  });
   let initial;
   if (jeton) {
     try {
       initial = await consulter(année, jeton);
       if (!initial) return;
-    } catch {
-      statut("Renouvellement indisponible. Faites vérifier votre lien et votre identité par le club.");
+    } catch (e) {
+      statut(e === ANNULATION ? "Consultation annulée. Aucun envoi."
+        : "Renouvellement indisponible. Faites vérifier votre lien et votre identité par le club.");
       return;
+    } finally {
+      if (!initial) jeton = undefined;
     }
   }
   statut("Formulaire de développement · " + année);
@@ -142,7 +216,7 @@ export async function démarrer(année, jeton) {
     let demande;
     try {
       if (jeton) bulletin.token = jeton;
-      demande = préparer(bulletin, envoyer);
+      demande = préparer(bulletin, autoriser);
     } catch {
       statut("Suivi de la demande impossible. Envoi suspendu. Contactez le club.");
       return;

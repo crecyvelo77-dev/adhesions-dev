@@ -1,7 +1,6 @@
 import { messageValide } from "./contrat.js";
 
-// À renseigner uniquement après vérification du déploiement DEV et de la fenêtre
-// émettrice. [] désigne la fenêtre de l'iframe elle-même, [0] sa première fille.
+// Paramètres à qualifier ensemble pour un déploiement donné. Aucun apprentissage.
 const DEV = Object.freeze({
   actif: false,
   origineFormulaire: null,
@@ -15,15 +14,15 @@ export function vérifierDEV() {
     const url = new URL(valeur);
     return url.protocol === "https:" && url.origin === valeur && !valeur.includes("*");
   };
-  if (DEV.actif !== true || location.origin !== DEV.origineFormulaire ||
+  if (window !== window.top || DEV.actif !== true || location.origin !== DEV.origineFormulaire ||
       !origineHTTPS(DEV.origineFormulaire) || !origineHTTPS(DEV.origineRéponse) ||
       DEV.origineFormulaire === DEV.origineRéponse ||
       !Array.isArray(DEV.cheminFenêtre) ||
-      !DEV.cheminFenêtre.every(i => Number.isSafeInteger(i) && i >= 0)) {
+      DEV.cheminFenêtre.length !== 2 || DEV.cheminFenêtre[0] !== 0 || DEV.cheminFenêtre[1] !== 0 ||
+      !/^https:\/\/(?:script\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/.test(DEV.origineRéponse)) {
     throw new Error("Transport DEV verrouillé.");
   }
-  const url = new URL(DEV.destination);
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(DEV.destination)) {
     throw new Error("Destination DEV invalide.");
   }
 }
@@ -42,6 +41,10 @@ export function envoyer(json) {
   const { action, year, requestId } = JSON.parse(json);
   const attente = { action, year, requestId };
   return new Promise((resolve, reject) => {
+    if (new TextEncoder().encode(json).length > 2097152 ||
+        new URLSearchParams({ payload: json }).toString().length > 4194304) {
+      throw new Error("Demande trop volumineuse.");
+    }
     const iframe = document.createElement("iframe");
     iframe.hidden = true;
     iframe.name = "cv77-" + crypto.randomUUID();
@@ -60,15 +63,18 @@ export function envoyer(json) {
     function terminer(résultat) {
       clearTimeout(délai);
       window.removeEventListener("message", recevoir);
+      window.removeEventListener("pagehide", interrompre);
       iframe.remove();
       if (résultat) resolve(résultat);
       else reject(new Error("Aucune réponse vérifiée."));
     }
     function recevoir(event) {
-      if (messageValide(event, DEV.origineRéponse, fenêtreAttendue(iframe), attente)) {
+      if (event.isTrusted && messageValide(event, DEV.origineRéponse, fenêtreAttendue(iframe), attente)) {
         terminer(event.data);
       }
     }
+    const interrompre = () => terminer(null);
+    window.addEventListener("pagehide", interrompre);
     const délai = setTimeout(() => terminer(null), 45000);
     window.addEventListener("message", recevoir);
     try {
